@@ -290,3 +290,92 @@ fun IconTrash(color: Color, modifier: Modifier = Modifier, stroke: Dp = 1.6.dp) 
         drawLine(color, Offset(s * 0.50f, s * 0.42f), Offset(s * 0.50f, s * 0.70f), sw * 0.8f, StrokeCap.Round)
     }
 }
+
+/** 奖杯：杯身 + 双耳 + 底座 */
+@Composable
+fun IconTrophy(color: Color, modifier: Modifier = Modifier, stroke: Dp = 1.6.dp) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val sw = stroke.toPx()
+        val cup = Path().apply {
+            moveTo(s * 0.30f, s * 0.16f)
+            lineTo(s * 0.70f, s * 0.16f)
+            lineTo(s * 0.66f, s * 0.46f)
+            cubicTo(s * 0.63f, s * 0.58f, s * 0.56f, s * 0.62f, s * 0.50f, s * 0.62f)
+            cubicTo(s * 0.44f, s * 0.62f, s * 0.37f, s * 0.58f, s * 0.34f, s * 0.46f)
+            close()
+        }
+        drawPath(cup, color, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val leftEar = Path().apply {
+            moveTo(s * 0.30f, s * 0.24f)
+            cubicTo(s * 0.14f, s * 0.24f, s * 0.14f, s * 0.44f, s * 0.35f, s * 0.46f)
+        }
+        val rightEar = Path().apply {
+            moveTo(s * 0.70f, s * 0.24f)
+            cubicTo(s * 0.86f, s * 0.24f, s * 0.86f, s * 0.44f, s * 0.65f, s * 0.46f)
+        }
+        drawPath(leftEar, color, style = Stroke(sw, cap = StrokeCap.Round))
+        drawPath(rightEar, color, style = Stroke(sw, cap = StrokeCap.Round))
+        drawLine(color, Offset(s * 0.50f, s * 0.62f), Offset(s * 0.50f, s * 0.78f), sw, StrokeCap.Round)
+        drawLine(color, Offset(s * 0.32f, s * 0.84f), Offset(s * 0.68f, s * 0.84f), sw, StrokeCap.Round)
+        drawLine(color, Offset(s * 0.42f, s * 0.84f), Offset(s * 0.44f, s * 0.76f), sw, StrokeCap.Round)
+        drawLine(color, Offset(s * 0.58f, s * 0.84f), Offset(s * 0.56f, s * 0.76f), sw, StrokeCap.Round)
+    }
+}
+
+/** 备份 / 归档：盒子 + 向下箭头 */
+@Composable
+fun IconArchive(color: Color, modifier: Modifier = Modifier, stroke: Dp = 1.6.dp) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val sw = stroke.toPx()
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(s * 0.13f, s * 0.20f),
+            size = Size(s * 0.74f, s * 0.64f),
+            cornerRadius = CornerRadius(s * 0.11f),
+            style = Stroke(sw)
+        )
+        drawLine(color, Offset(s * 0.13f, s * 0.38f), Offset(s * 0.87f, s * 0.38f), sw, StrokeCap.Round)
+        drawLine(color, Offset(s * 0.50f, s * 0.47f), Offset(s * 0.50f, s * 0.70f), sw, StrokeCap.Round)
+        val arrow = Path().apply {
+            moveTo(s * 0.39f, s * 0.60f)
+            lineTo(s * 0.50f, s * 0.71f)
+            lineTo(s * 0.61f, s * 0.60f)
+        }
+        drawPath(arrow, color, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** 信息：圆圈 + i */
+@Composable
+fun IconInfo(color: Color, modifier: Modifier = Modifier, stroke: Dp = 1.6.dp) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val sw = stroke.toPx()
+        drawCircle(
+            color = color,
+            radius = s * 0.37f,
+            center = Offset(s * 0.5f, s * 0.5f),
+            style = Stroke(sw)
+        )
+        drawCircle(color, radius = s * 0.045f, center = Offset(s * 0.5f, s * 0.34f))
+        drawLine(color, Offset(s * 0.5f, s * 0.46f), Offset(s * 0.5f, s * 0.68f), sw, StrokeCap.Round)
+    }
+}
+
+/** 小加号圆钮（今日页「回到今天」等场景可复用） */
+@Composable
+fun IconArrowUpRight(color: Color, modifier: Modifier = Modifier, stroke: Dp = 1.8.dp) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val sw = stroke.toPx()
+        drawLine(color, Offset(s * 0.28f, s * 0.72f), Offset(s * 0.72f, s * 0.28f), sw, StrokeCap.Round)
+        val head = Path().apply {
+            moveTo(s * 0.40f, s * 0.28f)
+            lineTo(s * 0.72f, s * 0.28f)
+            lineTo(s * 0.72f, s * 0.60f)
+        }
+        drawPath(head, color, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}

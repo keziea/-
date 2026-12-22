@@ -5,6 +5,47 @@
 
 格式：`日期 · 版本 · 一句话总结`，下面列具体改动。每次改代码后必须补一条，并在 `docs/releases/` 建对应版本说明。
 
+## 2026-12-22 · v3.3.0 · 日历取消折叠 + 高刷流畅度 + UI 全面打磨
+
+**日历（取消折叠）**
+- 去掉选中日「日程」「笔记」两张摘要卡的展开/收起状态、箭头与 `AnimatedVisibility`；选中日后直接展示分区列表。
+- 「日程」分区：标题带完成 x/y，下面直接是 `TaskRow` 列表，可勾选/编辑。
+- 「笔记」分区：标题带「n 篇」与「写一条」，下面直接是当天笔记卡（分类色点、标题、摘要 3 行、`HH:mm · N 字`），点击进入编辑器。
+- `CalendarScreen` 新增 `onAddDiary: (LocalDate) -> Unit`，由 `Root` 传入 `openNewDiary`（未来日期落回今天）。
+
+**高刷新率与流畅度**
+- `MainActivity` 启动时从 `display.supportedModes` 选出最高 `refreshRate`（同刷新率优先同分辨率）写入 `WindowManager.LayoutParams.preferredRefreshRate` 与 `preferredDisplayModeId`；`onWindowFocusChanged` 再次申请。
+- `AndroidManifest.xml` 显式声明 `android:hardwareAccelerated="true"`。
+- 总结页 `buildStats` / `recentMissed` 改由 `produceState` + `Dispatchers.Default` 后台计算，计算中显示 `StatsSkeleton` 骨架占位。
+- `ZhuriColors`、`ZhuriType`、`DayMark` 等 UI 数据类标记 `@Immutable`，减少无效重组；任务行、日期条移除颜色过渡动画。
+- 保留 `enableEdgeToEdge`；`LaunchedEffect(dark)` 重刷系统栏图标，修复深色切换不重建 Activity 时状态栏图标不更新的问题。
+
+**设计令牌（`Theme.kt` 重写）**
+- 新增 `paperTop/paperBottom`（页面纵向渐变）、`heroStart/heroEnd`（总结主卡渐变）、`shadowAmbient/shadowSpot`、`note/noteSoft`（笔记冷灰绿）、`isDark`。
+- 调色板微调：浅色 `paper #F6F2EB`、`ink #1B1714`、`ink3 #A1988D`、`line #E9E1D6`、`accent #DC5537`、`accentSoft #FBE8E0`、`accentInk #AE3D25`；深色 `paper #110E0C`、`surface #1B1815`、`surfaceAlt #26211D`、`ink #F4EFE8`、`accent #F3704F`。
+- 字体：`h1` 29sp 衬线 Medium、`h2` 21sp 衬线 Medium、`display` 56sp 衬线、`displaySerif` 50sp、`dateNum` 25sp、`body` 16/23 Medium、`bodySm` 14/21、`reading` 15/25、`label` 11sp 字距 1.6、`caption` 11/16。
+- 新增 `Space` 间距对象；`noteTint()` 移入 Theme.kt；`ZhuriTheme` 同步 Material3 colorScheme。
+
+**组件与页面**
+- `Common.kt` 重写：`Modifier.zShadow()`、`ZPillButton`（按压缩放 0.96、禁用态）、`ProgressRing`（360ms FastOutSlowIn、中心 12sp）、`CheckCircle`（24dp 圈、弹簧勾）、`ZChip`、`SectionLabel`、`TextAction`、`EmptyState`（88dp 自绘插画）、`ConfirmDialog`。
+- `Root`：背景纵向渐变，浮动导航胶囊重做（surface + line + 14dp 阴影，选中 ink 底，按压弹簧，图标 17dp + 11sp 文字）。
+- `TodayScreen` / `DateStrip` / `TaskRow`：眉标年月 + 衬线大日号；日期条 40×64dp、间距 5dp；任务卡 20dp 圆角、时间右上角胶囊、元信息只留重复标签。
+- `CalendarScreen` / `MonthGrid`：周末浅赤陶色、今天浅底描边、选中实心圆、状态点 4dp；月份切换 `AnimatedContent` 横移；「回到今天」移到月份标题下方。
+- `DiaryScreen`：标题行恢复并加「连续 N 天」胶囊；搜索框聚焦高亮；入口与笔记卡重绘（20dp 圆角、细描边、按压缩放 0.985）；`CategoryPicker` 选中行加底色。
+- `StatsScreen`：眉标「回顾」+ 副标题 + 版本/刷新率文案；Hero 渐变 + 两道晨光弧线 + 48sp 衬线连续天数 + 64dp 进度环；`StatTile` 顶部短条 + 23sp 衬线数值；柱状图加轨道；热力图与未完成卡重绘；「更多」分组改 36dp 圆形图标徽章；备份页按钮改 `ZPillButton`、恢复确认改 `ConfirmDialog`。
+- `EditorSheet`：保存按钮换为 `ZPillButton`。
+- `Icons.kt` 新增 `IconTrophy`、`IconArchive`、`IconInfo`、`IconArrowUpRight`。
+
+---
+
+## 2026-11-14 · v3.2.0 · 总结分页重构
+
+- 总结首页只留概览：连续天数、今日完成、30 天平均、近 7 天柱状、近 8 周热力、近 7 天未完成。
+- 奖杯墙、写作统计、数据与备份、关于逐日收进「更多」分组，每行显示摘要；点击进入独立详情页，返回保留概览滚动位置。
+- 详情页左上「‹ 总结」与系统返回键均可返回。
+
+---
+
 ## 2026-11-11 · v3.0.1 · 修复奖杯墙滚动卡顿
 
 - 奖杯墙 10 座奖杯不再各自常驻无限动画，仅解锁弹层中的奖杯播放动效，消除总结页每帧重绘。

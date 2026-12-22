@@ -9,9 +9,10 @@
 </p>
 
 <p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/screenshots/01-today.png" width="240" alt="今日"/>
-  <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/screenshots/06-notes.png" width="240" alt="笔记"/>
-  <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/screenshots/03-stats.png" width="240" alt="总结"/>
+  <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/screenshots/01-today.png" width="225" alt="今日"/>
+  <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/screenshots/32-日历日志不折叠.png" width="225" alt="日历 · 当天日志直接展开"/>
+  <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/screenshots/06-notes.png" width="225" alt="笔记"/>
+  <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/screenshots/03-stats.png" width="225" alt="总结"/>
 </p>
 
 <p align="center">
@@ -27,39 +28,44 @@
 - **每天可写笔记**：一天多篇、标题可空、最近 7 天可补记；五类标签（想法 / 生活 / 工作 / 学习 / 其他）可筛选；不写也不影响任务连续
 - **看得见坚持**：任务连续天数、30 天平均完成度、近 7 天柱状图、近 8 周热力图；笔记篇数、字数、写作连续与 12 周写作热力、分类占比
 - **小**：Release 包 1.6MB，冷启动 ~0.4s
+- **顺**：自动申请设备支持的最高刷新率与显示模式（120 / 144 / 165Hz 高刷屏直接跑满），统计后台计算、列表不做冗余动画，滑动与勾选跟手
 - **好认**：日程是赤陶色 + 圆形勾选，笔记是冷灰绿 + 衬线标题 + 分类圆点，一眼分得开
 - **有反馈**：完成当天全部日程会弹庆祝；连续 1/7/14/30/60/100/180/365/500/1000 天解锁十座奖杯
 - **有复盘**：过去没做的自动算未完成，总结页看近 7 天，能一键补记为成功
 - **有备份**：关于页可导出/恢复完整备份，换机或卸载前留一份，数据不丢
-- **日历摘要**：点某天先看到「日程完成 x/y」和「笔记 n 篇 · 分类」，需要时再展开明细
-- **好看**：暖纸底色、自绘图标与启动动画，支持深色模式与 Android 13 主题图标
-- **自适应**：手机铺满、平板 / 横屏居中限宽，导航与悬浮按钮跟随内容边界，320dp 到 1066dp 都试过
+- **日历不折叠**：点某天直接分区看到当天全部「日程」与「笔记」——日程可勾选，笔记显示分类、标题、摘要、时间与字数，点开即编辑，右上角直接「添加日程」「写一条」
+- **好看**：暖纸渐变底色、衬线标题与大日号、渐变晨光主卡、悬浮胶囊导航，自绘图标与启动动画，支持深色模式与 Android 13 主题图标
+- **自适应**：手机铺满、平板 / 横屏居中限宽，导航跟随内容边界，320dp 到 1066dp 都试过
 
 ## 更新日志
 
 每个版本一份独立说明，写清新增、改进与具体修复：
 
 - [全部版本索引](docs/releases/README.md)
-- [最新 v3.2.0 · 总结分页重构](docs/releases/v3.2.0.md)
+- [最新 v3.3.0 · 告别折叠，更顺更高刷](docs/releases/v3.3.0.md)
 
 ## 安装
 
 <p align="center">
-  <a href="https://gitee.com/azs_A/day-by-day/raw/main/artifacts/daybyday-v3.2.0.apk">
-    <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/docs/assets/download-v3.2.0.png" alt="下载逐日 v3.2.0 安装包" height="76">
+  <a href="https://gitee.com/azs_A/day-by-day/raw/main/artifacts/daybyday-v3.3.0.apk">
+    <img src="https://cdn.jsdelivr.net/gh/keziea/-@main/docs/assets/download-v3.3.0.png" alt="下载逐日 v3.3.0 安装包" height="76">
   </a>
 </p>
 
 <p align="center">
   <strong>点上面的按钮直接下载（Gitee，国内推荐）</strong><br>
-  <a href="https://gitee.com/azs_A/day-by-day/raw/main/artifacts/daybyday-v3.2.0.apk">Gitee 下载</a>
+  <a href="https://gitee.com/azs_A/day-by-day/raw/main/artifacts/daybyday-v3.3.0.apk">Gitee 下载</a>
   ·
-  <a href="https://github.com/keziea/-/raw/main/artifacts/daybyday-v3.2.0.apk">GitHub 下载</a>
+  <a href="https://github.com/keziea/-/raw/main/artifacts/daybyday-v3.3.0.apk">GitHub 下载</a>
   ·
-  <a href="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/daybyday-v3.2.0.apk">备用 CDN 下载</a>
+  <a href="https://cdn.jsdelivr.net/gh/keziea/-@main/artifacts/daybyday-v3.3.0.apk">备用 CDN 下载</a>
 </p>
 
-下载后直接覆盖安装，数据会保留（**不要卸载旧版**）。
+> **升级提示（v3.3.0）**：本版重新生成了发布签名密钥，**不能直接覆盖** v3.2.0 及更早版本。
+> 请先在旧版「总结 → 更多 → 数据与备份」导出备份，卸载旧版，安装 v3.3.0 后再「恢复备份」。
+> 之后版本沿用本次新密钥，可正常覆盖升级。如果你手里有旧的 `signing/zhuri-release.jks`，放回项目根目录并配置 `keystore.properties` 重新打包即可无缝覆盖。
+
+全新安装时数据只存在本机；从 v3.3.0 升级到后续版本可直接覆盖并保留数据（**不要卸载**）。
 已在 MuMu（Android 15 / x86_64）实测安装启动；最低覆盖 Android 6.0。
 
 - 最低系统：Android 6.0（API 23；`java.time` 已脱糖）

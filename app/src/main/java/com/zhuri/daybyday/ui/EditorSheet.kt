@@ -179,22 +179,13 @@ fun EditorSheet(
                     }
                     Spacer(Modifier.width(10.dp))
                 }
-                Box(
-                    modifier = Modifier
-                        .height(36.dp)
-                        .clip(CircleShape)
-                        .background(if (canSave) colors.accent else colors.surfaceAlt)
-                        .clickable(enabled = canSave, onClick = doSave)
-                        .padding(horizontal = 20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (initial == null) "添加" else "保存",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = if (canSave) colors.onInk else colors.ink3
-                    )
-                }
+                com.zhuri.daybyday.ui.components.ZPillButton(
+                    text = if (initial == null) "添加" else "保存",
+                    onClick = doSave,
+                    enabled = canSave,
+                    height = 36.dp,
+                    horizontalPadding = 20.dp
+                )
             }
             Spacer(Modifier.height(18.dp))
 

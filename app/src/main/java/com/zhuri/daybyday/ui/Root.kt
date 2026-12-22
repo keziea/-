@@ -1,7 +1,6 @@
 package com.zhuri.daybyday.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -36,7 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -51,18 +50,18 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zhuri.daybyday.data.TaskRepository
-import com.zhuri.daybyday.model.DiaryEntry
 import com.zhuri.daybyday.model.Achievement
+import com.zhuri.daybyday.model.DiaryEntry
 import com.zhuri.daybyday.model.Task
-import com.zhuri.daybyday.model.currentStreak
 import com.zhuri.daybyday.model.buildDiaryStats
+import com.zhuri.daybyday.model.currentStreak
+import com.zhuri.daybyday.ui.components.AllDoneCelebration
 import com.zhuri.daybyday.ui.components.IconCalendar
 import com.zhuri.daybyday.ui.components.IconDiary
-import com.zhuri.daybyday.ui.components.IconPlus
 import com.zhuri.daybyday.ui.components.IconStats
-import com.zhuri.daybyday.ui.components.AllDoneCelebration
 import com.zhuri.daybyday.ui.components.IconToday
 import com.zhuri.daybyday.ui.components.TrophyCelebration
+import com.zhuri.daybyday.ui.components.zShadow
 import com.zhuri.daybyday.ui.theme.Zhuri
 import com.zhuri.daybyday.util.doneKey
 import java.time.LocalDate
@@ -75,7 +74,6 @@ private val TAB_LABELS = listOf("今日", "日历", "笔记", "总结")
 fun Root(repo: TaskRepository) {
     val colors = Zhuri.colors
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val contentInset = ZhuriLayout.contentInset(screenWidth)
     val navMaxWidth = ZhuriLayout.navMaxWidth
     val haptic = LocalHapticFeedback.current
     val tasks by repo.tasks.collectAsStateWithLifecycle()
@@ -138,7 +136,6 @@ fun Root(repo: TaskRepository) {
     }
 
     fun toggleTask(task: Task) = toggleForDate(task, selected)
-    // 空白的今天已有「添加第一件事」按钮，不再叠一个 FAB
 
     // 跨天回到前台时刷新「今天」
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -183,7 +180,7 @@ fun Root(repo: TaskRepository) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.paper)
+            .background(Brush.verticalGradient(listOf(colors.paperTop, colors.paperBottom)))
             .statusBarsPadding()
     ) {
         AdaptiveContent {
@@ -211,10 +208,11 @@ fun Root(repo: TaskRepository) {
                     onToggle = { toggleTask(it) },
                     onOpenTask = { openTask(it) },
                     onOpenDiary = { openDiary(it) },
-                    onAdd = { openNew() }
+                    onAdd = { openNew() },
+                    onAddDiary = { openNewDiary(it) }
                 )
 
-                2 -> AdaptiveContent(maxWidth = 560.dp) {
+                2 -> AdaptiveContent(maxWidth = 580.dp) {
                     DiaryScreen(
                         entries = entries,
                         categories = categories,
@@ -245,7 +243,7 @@ fun Root(repo: TaskRepository) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 14.dp)
+                .padding(bottom = 12.dp)
                 .padding(horizontal = 22.dp)
         ) {
             NavPill(
@@ -313,45 +311,6 @@ fun Root(repo: TaskRepository) {
 }
 
 @Composable
-private fun AddFab(onClick: () -> Unit) {
-    val colors = Zhuri.colors
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.9f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
-        label = "fabScale"
-    )
-
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .shadow(
-                elevation = 16.dp,
-                shape = CircleShape,
-                clip = false,
-                ambientColor = Color(0x1F000000),
-                spotColor = Color(0x33000000)
-            )
-            .clip(CircleShape)
-            .background(colors.accent)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClickLabel = "添加任务",
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        IconPlus(colors.onInk, Modifier.size(22.dp), 2.6.dp)
-    }
-}
-
-@Composable
 private fun NavPill(
     current: Int,
     onSelect: (Int) -> Unit,
@@ -360,13 +319,7 @@ private fun NavPill(
     val colors = Zhuri.colors
     Row(
         modifier = modifier
-            .shadow(
-                elevation = 12.dp,
-                shape = CircleShape,
-                clip = false,
-                ambientColor = Color(0x14000000),
-                spotColor = Color(0x1E000000)
-            )
+            .zShadow(14.dp, CircleShape)
             .clip(CircleShape)
             .background(colors.surface)
             .border(1.dp, colors.line, CircleShape)
@@ -401,13 +354,18 @@ private fun RowScope.NavItem(
     )
     val background by animateColorAsState(
         targetValue = if (selected) colors.ink else Color.Transparent,
-        animationSpec = tween(120),
+        animationSpec = tween(140),
         label = "navBg"
     )
     val tint by animateColorAsState(
         targetValue = if (selected) colors.onInk else colors.ink3,
-        animationSpec = tween(100),
+        animationSpec = tween(120),
         label = "navTint"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.92f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 520f),
+        label = "navIcon"
     )
 
     Row(
@@ -430,12 +388,36 @@ private fun RowScope.NavItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         when (index) {
-            0 -> IconToday(tint, Modifier.size(16.dp), 1.7.dp)
-            1 -> IconCalendar(tint, Modifier.size(16.dp), 1.7.dp)
-            2 -> IconDiary(tint, Modifier.size(16.dp), 1.7.dp)
-            else -> IconStats(tint, Modifier.size(16.dp), 1.7.dp)
+            0 -> IconToday(
+                tint,
+                Modifier
+                    .size(17.dp)
+                    .graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                1.7.dp
+            )
+            1 -> IconCalendar(
+                tint,
+                Modifier
+                    .size(17.dp)
+                    .graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                1.7.dp
+            )
+            2 -> IconDiary(
+                tint,
+                Modifier
+                    .size(17.dp)
+                    .graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                1.7.dp
+            )
+            else -> IconStats(
+                tint,
+                Modifier
+                    .size(17.dp)
+                    .graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                1.7.dp
+            )
         }
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
             text = label,
             fontSize = 11.sp,

@@ -6,14 +6,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zhuri.daybyday.model.Task
@@ -41,13 +42,14 @@ import com.zhuri.daybyday.ui.components.EmptyState
 import com.zhuri.daybyday.ui.components.IconChevron
 import com.zhuri.daybyday.ui.components.ProgressRing
 import com.zhuri.daybyday.ui.components.SectionLabel
-import com.zhuri.daybyday.ui.components.TextAction
 import com.zhuri.daybyday.ui.components.TaskRow
+import com.zhuri.daybyday.ui.components.TextAction
 import com.zhuri.daybyday.ui.theme.Zhuri
 import com.zhuri.daybyday.util.dateShort
 import com.zhuri.daybyday.util.dayLabel
 import com.zhuri.daybyday.util.doneKey
 import com.zhuri.daybyday.util.monthCn
+import com.zhuri.daybyday.util.weekdayCn
 import java.time.LocalDate
 
 @Composable
@@ -109,9 +111,9 @@ fun TodayScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 160.dp)
+        contentPadding = PaddingValues(bottom = 128.dp)
     ) {
-        item {
+        item(key = "date_header") {
             DateHeader(
                 date = date,
                 today = today,
@@ -124,7 +126,7 @@ fun TodayScreen(
             )
         }
 
-        item {
+        item(key = "date_strip") {
             DateStrip(
                 selected = date,
                 today = today,
@@ -141,7 +143,7 @@ fun TodayScreen(
                 dotColor = colors.accent,
                 modifier = Modifier
                     .padding(horizontal = 22.dp)
-                    .padding(top = 18.dp, bottom = 2.dp)
+                    .padding(top = 22.dp, bottom = 2.dp)
             ) {
                 Text(
                     text = if (dayTasks.isEmpty()) "还没安排" else "完成 ${completed.size} / ${dayTasks.size}",
@@ -154,13 +156,13 @@ fun TodayScreen(
         }
 
         if (dayTasks.isEmpty()) {
-            item {
+            item(key = "empty_tasks") {
                 EmptyState(
                     title = if (date == today) "今天还空着" else "${dateShort(date)}还空着",
                     subtitle = "加一件小事，让这一天有迹可循",
                     actionText = "添加第一件事",
                     onAction = onAdd,
-                    modifier = Modifier.padding(top = 24.dp, bottom = 16.dp)
+                    modifier = Modifier.padding(top = 28.dp, bottom = 16.dp)
                 )
             }
         } else {
@@ -168,7 +170,7 @@ fun TodayScreen(
                 item(key = "header_pending") {
                     SectionLabel(
                         text = "待办 ${pending.size}",
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp)
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 13.dp)
                     ) {
                         if (completed.isEmpty()) {
                             Text(
@@ -179,7 +181,7 @@ fun TodayScreen(
                         }
                     }
                 }
-                items(pending, key = { it.id }) { task ->
+                items(pending, key = { it.id }, contentType = { "task_pending" }) { task ->
                     TaskRow(
                         task = task,
                         done = false,
@@ -187,7 +189,7 @@ fun TodayScreen(
                         onToggle = { onToggle(task) },
                         modifier = Modifier
                             .padding(horizontal = 22.dp, vertical = 4.dp)
-                            .animateItem(placementSpec = tween(180))
+                            .animateItem(placementSpec = tween(200))
                     )
                 }
             }
@@ -196,14 +198,26 @@ fun TodayScreen(
                 item(key = "header_done") {
                     SectionLabel(
                         text = "已完成 ${completed.size}",
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp)
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 13.dp)
                     ) {
                         if (pending.isEmpty()) {
-                            Text(text = "全部完成", fontSize = 11.sp, color = colors.accent)
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(colors.accentSoft)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "全部完成",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.accentInk
+                                )
+                            }
                         }
                     }
                 }
-                items(completed, key = { it.id }) { task ->
+                items(completed, key = { it.id }, contentType = { "task_done" }) { task ->
                     TaskRow(
                         task = task,
                         done = true,
@@ -211,7 +225,7 @@ fun TodayScreen(
                         onToggle = { onToggle(task) },
                         modifier = Modifier
                             .padding(horizontal = 22.dp, vertical = 4.dp)
-                            .animateItem(placementSpec = tween(180))
+                            .animateItem(placementSpec = tween(200))
                     )
                 }
             }
@@ -228,20 +242,30 @@ private fun DateHeader(
     onBackToToday: () -> Unit
 ) {
     val colors = Zhuri.colors
+    val isToday = date == today
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 22.dp)
-            .padding(top = 10.dp, bottom = 20.dp),
+            .padding(top = 10.dp, bottom = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "${date.year} · ${monthCn(date.monthValue)}",
-                style = Zhuri.type.label,
-                color = colors.ink3
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "${date.year} · ${monthCn(date.monthValue)}",
+                    style = Zhuri.type.label,
+                    color = colors.ink3
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
@@ -253,57 +277,61 @@ private fun DateHeader(
                     text = "日",
                     fontSize = 15.sp,
                     color = colors.ink2,
-                    modifier = Modifier.padding(start = 3.dp, bottom = 12.dp)
+                    modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
                 )
-                Column(Modifier.padding(start = 12.dp, bottom = 10.dp)) {
-                    Text(
-                        text = dayLabel(date, today),
-                        fontSize = 13.sp,
-                        color = colors.ink3
-                    )
-                    // 槽位随系统字体缩放，避免大字号下把「回到今天」裁掉
-                    val pillSlot = with(androidx.compose.ui.platform.LocalDensity.current) { 32.sp.toDp() }
-                    Box(
-                        modifier = Modifier
-                            .height(pillSlot)
-                            .padding(top = 3.dp),
-                        contentAlignment = Alignment.CenterStart
+                Column(Modifier.padding(start = 12.dp, bottom = 11.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (isToday) "${weekdayCn(date)} · 今天" else dayLabel(date, today),
+                            fontSize = 13.sp,
+                            fontWeight = if (isToday) FontWeight.Medium else FontWeight.Normal,
+                            color = if (isToday) colors.accentInk else colors.ink2
+                        )
+                        if (isToday) {
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.accent)
+                            )
+                        }
+                    }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showJump,
+                        enter = fadeIn(tween(140)),
+                        exit = fadeOut(tween(100))
                     ) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = showJump,
-                            enter = fadeIn(tween(120)),
-                            exit = fadeOut(tween(90))
+                        Row(
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.accentSoft)
+                                .clickable(onClick = onBackToToday)
+                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(50))
-                                    .background(colors.accentSoft)
-                                    .clickable(onClick = onBackToToday)
-                                    .padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    "回到今天",
-                                    fontSize = 10.sp,
-                                    color = colors.accentInk,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                IconChevron(
-                                    colors.accentInk,
-                                    direction = 1,
-                                    modifier = Modifier.size(9.dp),
-                                    stroke = 1.4.dp
-                                )
-                            }
+                            Text(
+                                "回到今天",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.accentInk,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            IconChevron(
+                                colors.accentInk,
+                                direction = 1,
+                                modifier = Modifier.size(9.dp),
+                                stroke = 1.4.dp
+                            )
                         }
                     }
                 }
             }
         }
 
-        ProgressRing(progress = rate)
+        ProgressRing(progress = rate, diameter = 62.dp)
     }
 }

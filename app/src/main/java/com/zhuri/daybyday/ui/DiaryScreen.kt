@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,18 +137,27 @@ fun DiaryScreen(
                         modifier = Modifier.weight(1f)
                     )
                     if (stats.total > 0) {
-                        Text(
-                            text = if (stats.currentStreak > 0) {
-                                "连续 ${stats.currentStreak} 天"
-                            } else {
-                                "最长 ${stats.longestStreak} 天"
-                            },
-                            fontSize = 12.sp,
-                            color = colors.ink3
-                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(bottom = 4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.noteSoft)
+                                .padding(horizontal = 11.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = if (stats.currentStreak > 0) {
+                                    "连续 ${stats.currentStreak} 天"
+                                } else {
+                                    "最长 ${stats.longestStreak} 天"
+                                },
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.note
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(7.dp))
                 Text(
                     text = if (stats.isEmpty) {
                         "想法、生活、工作，随手记下"
@@ -285,24 +296,29 @@ private fun DiarySearchField(
     onClear: () -> Unit
 ) {
     val colors = Zhuri.colors
+    var focused by remember { mutableStateOf(false) }
+    val borderColor = if (focused) colors.note.copy(alpha = 0.65f) else colors.line
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.surfaceAlt)
-            .padding(horizontal = 13.dp),
+            .height(42.dp)
+            .clip(RoundedCornerShape(21.dp))
+            .background(colors.surface)
+            .border(1.dp, borderColor, RoundedCornerShape(21.dp))
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconSearch(colors.ink3, Modifier.size(14.dp), 1.6.dp)
+        IconSearch(if (focused) colors.note else colors.ink3, Modifier.size(14.dp), 1.6.dp)
         Spacer(Modifier.width(8.dp))
         BasicTextField(
             value = query,
             onValueChange = onQueryChange,
             singleLine = true,
             textStyle = Zhuri.type.bodySm.copy(fontSize = 13.sp, color = colors.ink),
-            cursorBrush = SolidColor(colors.accent),
-            modifier = Modifier.weight(1f),
+            cursorBrush = SolidColor(colors.note),
+            modifier = Modifier
+                .weight(1f)
+                .onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 if (query.isEmpty()) {
                     Text("搜索标题或正文", fontSize = 13.sp, color = colors.ink3)
@@ -429,7 +445,7 @@ fun DiaryCard(
     highlight: Boolean = false
 ) {
     val colors = Zhuri.colors
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(20.dp)
     val hasTitle = entry.title.isNotBlank()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -454,6 +470,7 @@ fun DiaryCard(
             }
             .clip(shape)
             .background(colors.surface)
+            .border(1.dp, colors.line.copy(alpha = 0.75f), shape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -539,35 +556,63 @@ fun DiaryPrompt(
     modifier: Modifier = Modifier
 ) {
     val colors = Zhuri.colors
+    val shape = RoundedCornerShape(22.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+        label = "promptPress"
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(colors.surfaceAlt)
-            .clickable(onClickLabel = "写笔记", onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.line, shape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClickLabel = "写笔记",
+                onClick = onClick
+            )
+            .padding(horizontal = 15.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier
-                .width(2.dp)
-                .height(34.dp)
+            modifier = Modifier
+                .size(38.dp)
                 .clip(CircleShape)
-                .background(colors.note)
-        )
+                .background(colors.noteSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            IconPen(colors.note, Modifier.size(17.dp), 1.8.dp)
+        }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 fontFamily = FontFamily.Serif,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.ink
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(text = subtitle, fontSize = 11.sp, color = colors.ink3)
         }
-        IconPlus(colors.note, Modifier.size(15.dp), 2.dp)
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(colors.noteSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            IconPlus(colors.note, Modifier.size(13.dp), 1.9.dp)
+        }
     }
 }
 

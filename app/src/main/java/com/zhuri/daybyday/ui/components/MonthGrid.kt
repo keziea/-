@@ -24,16 +24,18 @@ import com.zhuri.daybyday.ui.theme.Zhuri
 import com.zhuri.daybyday.util.weekChar
 import java.time.LocalDate
 
-/** 星期表头：一 二 三 四 五 六 日 */
+/** 星期表头：一 二 三 四 五 六 日；周末用强调色浅字，扫读日期时更容易定位。 */
 @Composable
 fun WeekHeader(modifier: Modifier = Modifier) {
+    val colors = Zhuri.colors
     Row(modifier = modifier.fillMaxWidth()) {
         for (i in 1..7) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
                     text = weekChar(i),
                     fontSize = 11.sp,
-                    color = Zhuri.colors.ink3
+                    fontWeight = FontWeight.Medium,
+                    color = if (i >= 6) colors.accentInk.copy(alpha = 0.72f) else colors.ink3
                 )
             }
         }
@@ -73,7 +75,7 @@ fun MonthGrid(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(45.dp),
+                            .height(46.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -85,12 +87,18 @@ fun MonthGrid(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(31.dp)
+                                    .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(if (isSelected) colors.ink else colors.surface.copy(alpha = 0f))
+                                    .background(
+                                        when {
+                                            isSelected -> colors.ink
+                                            isToday -> colors.accentSoft
+                                            else -> colors.surface.copy(alpha = 0f)
+                                        }
+                                    )
                                     .then(
                                         if (!isSelected && isToday) {
-                                            Modifier.border(1.dp, colors.accent, CircleShape)
+                                            Modifier.border(1.dp, colors.accent.copy(alpha = 0.7f), CircleShape)
                                         } else {
                                             Modifier
                                         }
@@ -99,18 +107,18 @@ fun MonthGrid(
                             ) {
                                 Text(
                                     text = date.dayOfMonth.toString(),
-                                    fontSize = 13.sp,
-                                    fontWeight = if (isSelected || isToday) FontWeight.Medium else FontWeight.Normal,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal,
                                     color = when {
                                         isSelected -> colors.onInk
-                                        !inMonth -> colors.ink3.copy(alpha = 0.5f)
-                                        isToday -> colors.accent
+                                        !inMonth -> colors.ink3.copy(alpha = 0.45f)
+                                        isToday -> colors.accentInk
                                         else -> colors.ink
                                     }
                                 )
                             }
                             if (showDots) {
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.height(3.dp))
                                 Box(Modifier.size(4.dp)) {
                                     if (mark.count > 0) {
                                         Box(
@@ -118,7 +126,12 @@ fun MonthGrid(
                                                 .size(4.dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (mark.allDone) colors.ink3 else colors.accent
+                                                    when {
+                                                        isSelected -> colors.onInk
+                                                        !inMonth -> colors.ink3.copy(alpha = 0.4f)
+                                                        mark.allDone -> colors.ink3
+                                                        else -> colors.accent
+                                                    }
                                                 )
                                         )
                                     }

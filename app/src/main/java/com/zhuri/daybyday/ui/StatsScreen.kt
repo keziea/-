@@ -3,6 +3,7 @@ package com.zhuri.daybyday.ui
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,12 +25,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -52,11 +54,16 @@ import com.zhuri.daybyday.model.DiaryHeatDay
 import com.zhuri.daybyday.model.AchievementCatalog
 import com.zhuri.daybyday.model.DiaryStats
 import com.zhuri.daybyday.model.Task
+import com.zhuri.daybyday.ui.components.IconArchive
+import com.zhuri.daybyday.ui.components.IconInfo
 import com.zhuri.daybyday.ui.components.IconPen
+import com.zhuri.daybyday.ui.components.IconTrophy
 import com.zhuri.daybyday.ui.components.ProgressRing
 import com.zhuri.daybyday.ui.components.IconChevron
 import com.zhuri.daybyday.ui.components.TextAction
 import com.zhuri.daybyday.ui.components.TrophyRow
+import com.zhuri.daybyday.ui.components.ZPillButton
+import com.zhuri.daybyday.ui.components.zShadow
 import com.zhuri.daybyday.ui.theme.Zhuri
 import com.zhuri.daybyday.ui.theme.noteTint
 import com.zhuri.daybyday.util.dateShort
@@ -71,12 +78,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
+@Immutable
 private data class MissedOccurrence(val task: Task, val date: LocalDate)
 
+@Immutable
 private data class DayStat(val date: LocalDate, val total: Int, val done: Int) {
     val rate: Float get() = if (total == 0) 0f else done.toFloat() / total
 }
 
+@Immutable
 private data class StatsData(
     val streak: Int,
     val todayRate: Float,
@@ -202,21 +212,32 @@ fun StatsScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = Zhuri.colors
-    val stats = remember(tasks, done, today) { buildStats(tasks, done, today) }
-    val recentMissed = remember(tasks, done, today) {
-        val list = ArrayList<MissedOccurrence>()
-        for (offset in 1..7) {
-            val day = today.minusDays(offset.toLong())
-            tasks.forEach { task ->
-                if (task.occursOn(day) && doneKey(task.id, day) !in done) {
-                    list.add(MissedOccurrence(task, day))
+    val refreshText = rememberRefreshLabel()
+    // 统计计算放到后台线程：3650 天回溯 + 8 周热力在 165Hz 下也只给主线程留 6ms 预算，
+    // 首帧不再被统计计算卡住，进入页面直接是满帧过渡与图表入场
+    val computed by produceState<Pair<StatsData, List<MissedOccurrence>>?>(
+        initialValue = null,
+        tasks,
+        done,
+        today
+    ) {
+        value = withContext(Dispatchers.Default) {
+            val s = buildStats(tasks, done, today)
+            val list = ArrayList<MissedOccurrence>()
+            for (offset in 1..7) {
+                val day = today.minusDays(offset.toLong())
+                tasks.forEach { task ->
+                    if (task.occursOn(day) && doneKey(task.id, day) !in done) {
+                        list.add(MissedOccurrence(task, day))
+                    }
                 }
             }
+            list.sortWith(
+                compareByDescending<MissedOccurrence> { it.date }
+                    .thenBy { it.task.title }
+            )
+            s to list
         }
-        list.sortedWith(
-            compareByDescending<MissedOccurrence> { it.date }
-                .thenBy { it.task.title }
-        )
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -312,124 +333,219 @@ fun StatsScreen(
                     .padding(horizontal = 22.dp)
                     .padding(top = 10.dp, bottom = 18.dp)
             ) {
-                Text("总结", style = Zhuri.type.h1, color = colors.ink)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(colors.accent)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "回顾",
+                        style = Zhuri.type.label,
+                        color = colors.ink3
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
+                Text("总结", style = Zhuri.type.h1, color = colors.ink)
+                Spacer(Modifier.height(5.dp))
                 Text(
                     text = "做过的事，写下的字，都算数",
                     fontSize = 13.sp,
-                    color = colors.ink3
+                    color = colors.ink2
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "v$versionName ($versionCode) · 纯本地运行",
+                    text = "v$versionName ($versionCode) · 纯本地运行 · 屏幕 ${refreshText}",
                     fontSize = 10.sp,
                     color = colors.ink3.copy(alpha = 0.85f)
                 )
             }
         }
 
-        item { HeroCard(stats) }
-        item { ThreeTiles(stats) }
-        item { WeekBarCard(stats) }
-        item { HeatCard(stats.heat) }
-        item { MissedCard(recentMissed, onMarkDone) }
-        item {
-            MoreGroup(
-                versionName = versionName,
-                versionCode = versionCode,
-                unlockedCount = unlockedAchievements.size,
-                noteCount = diaryStats.total,
-                wordCount = diaryStats.words,
-                onOpen = { section = it }
-            )
+        val snapshot = computed
+        if (snapshot == null) {
+            item { StatsSkeleton() }
+        } else {
+            val stats = snapshot.first
+            val recentMissed = snapshot.second
+            item { HeroCard(stats) }
+            item { ThreeTiles(stats) }
+            item { WeekBarCard(stats) }
+            item { HeatCard(stats.heat) }
+            item { MissedCard(recentMissed, onMarkDone) }
+            item {
+                MoreGroup(
+                    versionName = versionName,
+                    versionCode = versionCode,
+                    unlockedCount = unlockedAchievements.size,
+                    noteCount = diaryStats.total,
+                    wordCount = diaryStats.words,
+                    onOpen = { section = it }
+                )
+            }
         }
     }
     }
 
     pendingImport?.let { text ->
-        AlertDialog(
-            onDismissRequest = { pendingImport = null },
-            title = { Text("恢复这份备份？") },
-            text = {
-                Text("会用备份中的日程、笔记、分类和奖杯覆盖当前全部数据，且无法撤销。")
+        com.zhuri.daybyday.ui.components.ConfirmDialog(
+            title = "恢复这份备份？",
+            message = "会用备份中的日程、笔记、分类和奖杯覆盖当前全部数据，且无法撤销。",
+            confirmText = "覆盖恢复",
+            onConfirm = {
+                pendingImport = null
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { onImportJson(text) }
+                    Toast.makeText(
+                        context,
+                        if (ok) "备份已恢复" else "这不是有效的逐日备份",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingImport = null
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) { onImportJson(text) }
-                        Toast.makeText(
-                            context,
-                            if (ok) "备份已恢复" else "这不是有效的逐日备份",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }) { Text("覆盖恢复") }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingImport = null }) { Text("取消") }
-            }
+            onDismiss = { pendingImport = null }
         )
+    }
+}
+
+@Composable
+private fun rememberRefreshLabel(): String {
+    val context = LocalContext.current
+    val hz = remember(context) {
+        runCatching {
+            val activity = context as? android.app.Activity
+            @Suppress("DEPRECATION")
+            val display = activity?.windowManager?.defaultDisplay
+            display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 0f
+        }.getOrDefault(0f)
+    }
+    return if (hz > 0f) "${hz.roundToInt()}Hz" else "—"
+}
+
+/** 统计后台计算期间的一帧占位，形状对齐 HeroCard，避免布局跳动 */
+@Composable
+private fun StatsSkeleton() {
+    val colors = Zhuri.colors
+    Column(modifier = Modifier.padding(horizontal = 22.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(148.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(colors.surfaceAlt)
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(3) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(80.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun HeroCard(stats: StatsData) {
     val colors = Zhuri.colors
-    val heroBg = if (colors.isDark) colors.surfaceAlt else colors.ink
     val heroFg = if (colors.isDark) colors.ink else colors.onInk
+    val shape = RoundedCornerShape(26.dp)
 
     val bigNumber = TextStyle(
         fontFamily = FontFamily.Serif,
-        fontSize = 46.sp,
-        lineHeight = 50.sp,
+        fontSize = 48.sp,
+        lineHeight = 52.sp,
         letterSpacing = (-0.5).sp,
         fontWeight = FontWeight.Normal
     )
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 22.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(heroBg)
-            .padding(20.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "连续",
-                    style = Zhuri.type.label,
-                    color = heroFg.copy(alpha = 0.55f)
+            .zShadow(12.dp, shape)
+            .clip(shape)
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(colors.heroStart, colors.heroEnd)
                 )
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
+            )
+    ) {
+        // 两道极淡的晨光弧线，给深色主卡一点呼吸感，不抢数字
+        Canvas(Modifier.matchParentSize()) {
+            val w = size.width
+            val h = size.height
+            drawCircle(
+                color = heroFg.copy(alpha = 0.055f),
+                radius = h * 0.95f,
+                center = Offset(w * 0.92f, h * 0.05f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
+            )
+            drawCircle(
+                color = heroFg.copy(alpha = 0.035f),
+                radius = h * 1.35f,
+                center = Offset(w * 0.98f, h * 0.1f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(22.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stats.streak.toString(),
-                        style = bigNumber,
-                        color = heroFg
+                        text = "连续完成",
+                        style = Zhuri.type.label,
+                        color = heroFg.copy(alpha = 0.58f)
                     )
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = stats.streak.toString(),
+                            style = bigNumber,
+                            color = heroFg
+                        )
+                        Text(
+                            text = "天",
+                            fontSize = 13.sp,
+                            color = heroFg.copy(alpha = 0.62f),
+                            modifier = Modifier.padding(start = 5.dp, bottom = 9.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "天",
-                        fontSize = 13.sp,
-                        color = heroFg.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                        text = if (stats.streak > 0) "每天都完成了全部任务" else "从今天开始，先完成一件小事",
+                        fontSize = 11.sp,
+                        color = heroFg.copy(alpha = 0.55f)
                     )
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (stats.streak > 0) "每天都完成了全部任务" else "从今天开始，先完成一件小事",
-                    fontSize = 11.sp,
-                    color = heroFg.copy(alpha = 0.5f)
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ProgressRing(
+                        progress = stats.todayRate,
+                        diameter = 64.dp,
+                        track = heroFg.copy(alpha = 0.16f),
+                        color = colors.accent,
+                        textColor = heroFg
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "今日完成度",
+                        fontSize = 9.sp,
+                        color = heroFg.copy(alpha = 0.5f),
+                        letterSpacing = 0.6.sp
+                    )
+                }
             }
-            ProgressRing(
-                progress = stats.todayRate,
-                diameter = 62.dp,
-                track = heroFg.copy(alpha = 0.16f),
-                color = colors.accent,
-                textColor = heroFg
-            )
         }
     }
 }
@@ -464,25 +580,33 @@ private fun StatTile(
     unit: String? = null
 ) {
     val colors = Zhuri.colors
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
+            .clip(shape)
             .background(colors.surface)
-            .border(1.dp, colors.line, RoundedCornerShape(22.dp))
-            .padding(horizontal = 14.dp, vertical = 14.dp)
+            .border(1.dp, colors.line, shape)
+            .padding(horizontal = 15.dp, vertical = 14.dp)
     ) {
+        Box(
+            Modifier
+                .width(14.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(50))
+                .background(colors.accent.copy(alpha = 0.85f))
+        )
+        Spacer(Modifier.height(9.dp))
         Text(
             text = label,
             fontSize = 11.sp,
             color = colors.ink3,
             maxLines = 1
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(5.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = value,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
+                style = Zhuri.type.displaySerif.copy(fontSize = 23.sp, lineHeight = 27.sp),
                 color = colors.ink,
                 maxLines = 1
             )
@@ -491,7 +615,7 @@ private fun StatTile(
                     text = unit,
                     fontSize = 10.sp,
                     color = colors.ink3,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 3.dp)
+                    modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
                 )
             }
         }
@@ -552,12 +676,8 @@ private fun WeekBarCard(stats: StatsData) {
                     animationSpec = tween(600, easing = FastOutSlowInEasing),
                     label = "bar"
                 )
-                val heightFraction = if (target == 0f) 0.025f else animated.coerceAtLeast(0.06f)
-                val barColor = when {
-                    day.total == 0 -> colors.line
-                    target >= 0.999f -> colors.accent
-                    else -> colors.accent.copy(alpha = 0.34f + 0.34f * target)
-                }
+                val heightFraction = if (target == 0f) 0.03f else animated.coerceAtLeast(0.07f)
+                val barColor = if (target >= 0.999f) colors.accent else colors.accent.copy(alpha = 0.36f + 0.40f * target)
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -568,12 +688,19 @@ private fun WeekBarCard(stats: StatsData) {
                             .width(18.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
+                        // 一根极淡的轨道，给 7 根柱子一个共同基线；无任务日只显示 3% 的细条
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surfaceAlt.copy(alpha = 0.55f))
+                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fillMaxHeight(heightFraction)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(barColor)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (day.total == 0) colors.line else barColor)
                         )
                     }
                     Spacer(Modifier.height(8.dp))
@@ -618,6 +745,7 @@ private fun HeatCard(heat: List<List<DayStat>>) {
                 if (colIndex > 0) Spacer(Modifier.width(5.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     week.forEach { day ->
+                        val isToday = day.date == heat.lastOrNull()?.lastOrNull()?.date
                         val cellColor: Color = when {
                             day.total == 0 -> colors.line
                             day.done == 0 -> colors.accentSoft
@@ -627,8 +755,15 @@ private fun HeatCard(heat: List<List<DayStat>>) {
                         Box(
                             modifier = Modifier
                                 .size(20.dp)
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(cellColor)
+                                .then(
+                                    if (isToday && day.total == 0) {
+                                        Modifier.border(1.dp, colors.ink3.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                         )
                     }
                 }
@@ -702,33 +837,51 @@ private fun MissedCard(
             color = colors.ink3
         )
         if (items.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            items.take(6).forEach { item ->
+            Spacer(Modifier.height(10.dp))
+            items.take(6).forEachIndexed { index, item ->
+                if (index > 0) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.line.copy(alpha = 0.55f))
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp),
+                        .padding(vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = item.task.title,
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
                             color = colors.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             text = "${item.date.monthValue}月${item.date.dayOfMonth}日 · 未完成",
-                            fontSize = 9.sp,
+                            fontSize = 10.sp,
                             color = colors.ink3
                         )
                     }
-                    TextAction(
-                        text = "补记",
-                        onClick = { onMarkDone(item.task, item.date) }
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.accentSoft)
+                            .clickable { onMarkDone(item.task, item.date) }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "补记",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.accentInk
+                        )
+                    }
                 }
             }
             if (items.size > 6) {
@@ -779,47 +932,62 @@ private fun MoreGroup(
             title = "奖杯",
             summary = "已解锁 $unlockedCount / 10",
             onClick = { onOpen(StatsSection.TROPHY) }
-        )
+        ) { tint -> IconTrophy(tint, Modifier.size(17.dp), 1.5.dp) }
         MoreDivider()
         MoreRow(
             title = "写作统计",
             summary = "$noteCount 篇 · $wordCount 字",
             onClick = { onOpen(StatsSection.WRITING) }
-        )
+        ) { tint -> IconPen(tint, Modifier.size(16.dp), 1.5.dp) }
         MoreDivider()
         MoreRow(
             title = "数据与备份",
             summary = "导出或恢复完整数据",
             onClick = { onOpen(StatsSection.BACKUP) }
-        )
+        ) { tint -> IconArchive(tint, Modifier.size(16.dp), 1.5.dp) }
         MoreDivider()
         MoreRow(
             title = "关于逐日",
             summary = "v$versionName ($versionCode)",
             onClick = { onOpen(StatsSection.ABOUT) }
-        )
+        ) { tint -> IconInfo(tint, Modifier.size(16.dp), 1.5.dp) }
     }
 }
 
 @Composable
-private fun MoreRow(title: String, summary: String, onClick: () -> Unit) {
+private fun MoreRow(
+    title: String,
+    summary: String,
+    onClick: () -> Unit,
+    icon: @Composable (Color) -> Unit
+) {
     val colors = Zhuri.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceAlt),
+            contentAlignment = Alignment.Center
+        ) {
+            icon(colors.ink2)
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, color = colors.ink)
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink)
             Spacer(Modifier.height(2.dp))
-            Text(summary, fontSize = 9.sp, color = colors.ink3)
+            Text(summary, fontSize = 10.sp, color = colors.ink3)
         }
         IconChevron(
             colors.ink3,
             direction = 1,
-            modifier = Modifier.size(12.dp)
+            modifier = Modifier.size(11.dp)
         )
     }
 }
@@ -830,7 +998,7 @@ private fun MoreDivider() {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp)
+            .padding(start = 64.dp, end = 18.dp)
             .height(1.dp)
             .background(colors.line.copy(alpha = 0.6f))
     )
@@ -857,21 +1025,30 @@ private fun StatsDetailPage(
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(horizontal = 22.dp)
-                .padding(top = 10.dp)
-                .clickable(onClick = onBack),
+                .padding(top = 12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(colors.surfaceAlt)
+                .clickable(onClick = onBack)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconChevron(
                 colors.ink2,
                 direction = -1,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(12.dp)
             )
             Spacer(Modifier.width(5.dp))
-            Text("总结", fontSize = 12.sp, color = colors.ink2)
+            Text("总结", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.ink2)
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = section.title,
+            style = Zhuri.type.h1,
+            color = colors.ink,
+            modifier = Modifier.padding(horizontal = 22.dp)
+        )
+        Spacer(Modifier.height(6.dp))
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 132.dp)
@@ -924,32 +1101,25 @@ private fun BackupCard(onExport: () -> Unit, onImport: () -> Unit) {
             fontSize = 11.sp,
             color = colors.ink3
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.accent)
-                    .clickable(onClick = onExport),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("导出备份", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.onInk)
-            }
+            ZPillButton(
+                text = "导出备份",
+                onClick = onExport,
+                modifier = Modifier.weight(1f),
+                height = 46.dp,
+                horizontalPadding = 0.dp
+            )
             Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surfaceAlt)
-                    .border(1.dp, colors.line, RoundedCornerShape(14.dp))
-                    .clickable(onClick = onImport),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("恢复备份", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.ink)
-            }
+            ZPillButton(
+                text = "恢复备份",
+                onClick = onImport,
+                modifier = Modifier.weight(1f),
+                container = colors.surfaceAlt,
+                content = colors.ink,
+                height = 46.dp,
+                horizontalPadding = 0.dp
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(

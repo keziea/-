@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.sp
 @Immutable
 data class ZhuriColors(
     val paper: Color,
+    /** 页面底色渐变的上端 / 下端，给暖纸底一点纵深，避免整屏一块死色 */
+    val paperTop: Color,
+    val paperBottom: Color,
     val surface: Color,
     val surfaceAlt: Color,
     val ink: Color,
@@ -37,40 +40,58 @@ data class ZhuriColors(
     /** 笔记的专属色：冷灰绿，用来和暖赤陶色的日程在视觉上分开 */
     val note: Color,
     val noteSoft: Color,
+    /** 深色主卡的渐变起止（总结页 hero） */
+    val heroStart: Color,
+    val heroEnd: Color,
+    /** 悬浮层的柔和投影颜色 */
+    val shadowAmbient: Color,
+    val shadowSpot: Color,
     val isDark: Boolean
 )
 
 val LightColors = ZhuriColors(
-    paper = Color(0xFFF7F4EF),
+    paper = Color(0xFFF6F2EB),
+    paperTop = Color(0xFFFBF8F3),
+    paperBottom = Color(0xFFF2EDE4),
     surface = Color(0xFFFFFFFF),
-    surfaceAlt = Color(0xFFF1ECE3),
-    ink = Color(0xFF1A1714),
-    ink2 = Color(0xFF6B635B),
-    ink3 = Color(0xFFA69D93),
-    line = Color(0xFFEAE3D9),
-    accent = Color(0xFFDF5738),
-    accentSoft = Color(0xFFFBE9E2),
-    accentInk = Color(0xFFB23F26),
-    onInk = Color(0xFFFBF7F1),
-    note = Color(0xFF4E6B60),
+    surfaceAlt = Color(0xFFF0EBE1),
+    ink = Color(0xFF1B1714),
+    ink2 = Color(0xFF6C635A),
+    ink3 = Color(0xFFA1988D),
+    line = Color(0xFFE9E1D6),
+    accent = Color(0xFFDC5537),
+    accentSoft = Color(0xFFFBE8E0),
+    accentInk = Color(0xFFAE3D25),
+    onInk = Color(0xFFFCF8F2),
+    note = Color(0xFF4B6A5E),
     noteSoft = Color(0xFFE7EFEA),
+    heroStart = Color(0xFF2B241E),
+    heroEnd = Color(0xFF14110E),
+    shadowAmbient = Color(0x1F2A1F17),
+    shadowSpot = Color(0x382A1F17),
     isDark = false
 )
 
 val DarkColors = ZhuriColors(
-    paper = Color(0xFF100E0C),
-    surface = Color(0xFF1A1715),
-    surfaceAlt = Color(0xFF241F1C),
-    ink = Color(0xFFF3EEE7),
-    ink2 = Color(0xFFA79E95),
-    ink3 = Color(0xFF6E655D),
-    line = Color(0xFF2B2622),
-    accent = Color(0xFFF2704F),
-    accentSoft = Color(0xFF33201A),
-    accentInk = Color(0xFFF7A38C),
-    onInk = Color(0xFF12100E),
-    note = Color(0xFF8FB6A8),
-    noteSoft = Color(0xFF1D2723),
+    paper = Color(0xFF110E0C),
+    paperTop = Color(0xFF15120F),
+    paperBottom = Color(0xFF0D0B09),
+    surface = Color(0xFF1B1815),
+    surfaceAlt = Color(0xFF26211D),
+    ink = Color(0xFFF4EFE8),
+    ink2 = Color(0xFFABA198),
+    ink3 = Color(0xFF7A7066),
+    line = Color(0xFF2E2823),
+    accent = Color(0xFFF3704F),
+    accentSoft = Color(0xFF35211A),
+    accentInk = Color(0xFFF8A68F),
+    onInk = Color(0xFF14110E),
+    note = Color(0xFF8FB9AA),
+    noteSoft = Color(0xFF1D2824),
+    heroStart = Color(0xFF2B241E),
+    heroEnd = Color(0xFF1A1613),
+    shadowAmbient = Color(0x66000000),
+    shadowSpot = Color(0x99000000),
     isDark = true
 )
 
@@ -93,8 +114,8 @@ private val Serif = FontFamily.Serif
 private val ZhuriTypeDefault = ZhuriType(
     display = TextStyle(
         fontFamily = Serif,
-        fontSize = 54.sp,
-        lineHeight = 56.sp,
+        fontSize = 56.sp,
+        lineHeight = 58.sp,
         letterSpacing = (-1).sp,
         fontWeight = FontWeight.Normal
     ),
@@ -112,17 +133,20 @@ private val ZhuriTypeDefault = ZhuriType(
         letterSpacing = (-0.3).sp,
         fontWeight = FontWeight.Normal
     ),
+    // 页面主标题统一用衬线，像纸本刊物的栏目名，和日号 / 统计大数字同一套气质
     h1 = TextStyle(
-        fontSize = 27.sp,
-        lineHeight = 33.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.6).sp
+        fontFamily = Serif,
+        fontSize = 29.sp,
+        lineHeight = 36.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = (-0.2).sp
     ),
     h2 = TextStyle(
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.3).sp
+        fontFamily = Serif,
+        fontSize = 21.sp,
+        lineHeight = 27.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.sp
     ),
     body = TextStyle(
         fontSize = 16.sp,
@@ -131,19 +155,20 @@ private val ZhuriTypeDefault = ZhuriType(
     ),
     bodySm = TextStyle(
         fontSize = 14.sp,
-        lineHeight = 20.sp
+        lineHeight = 21.sp
     ),
     reading = TextStyle(
         fontSize = 15.sp,
-        lineHeight = 24.sp
+        lineHeight = 25.sp
     ),
     label = TextStyle(
-        fontSize = 12.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Medium,
-        letterSpacing = 1.2.sp
+        letterSpacing = 1.6.sp
     ),
     caption = TextStyle(
         fontSize = 11.sp,
+        lineHeight = 16.sp,
         letterSpacing = 0.2.sp
     )
 )
@@ -161,7 +186,9 @@ object Zhuri {
 }
 
 // 常用间距，统一出口，避免各处散落数字
-object Space {    val xs = 4.dp
+object Space {
+    val xxs = 2.dp
+    val xs = 4.dp
     val s = 8.dp
     val m = 12.dp
     val l = 16.dp

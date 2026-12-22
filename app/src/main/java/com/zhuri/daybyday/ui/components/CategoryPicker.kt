@@ -75,6 +75,7 @@ fun CategoryPickerSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .background(if (selected == null) colors.surfaceAlt else colors.surface)
                         .clickable {
                             onSelect(null)
                             onDismiss()
@@ -101,6 +102,7 @@ fun CategoryPickerSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                            .background(if (selected == c) colors.surfaceAlt else colors.surface)
                             .clickable {
                                 onSelect(c)
                                 onDismiss()

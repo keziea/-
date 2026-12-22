@@ -1,6 +1,5 @@
 package com.zhuri.daybyday.ui.components
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** 某一天的任务标记：数量 + 是否全部完成 */
+@Immutable
 data class DayMark(val count: Int = 0, val allDone: Boolean = false)
 
 private const val PAST_DAYS = 14
@@ -98,7 +99,7 @@ fun DateStrip(
     }
 
     LazyRow(
-        modifier = modifier.padding(horizontal = 22.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 22.dp),
         state = listState,
         flingBehavior = fling,
         contentPadding = PaddingValues(horizontal = 0.dp),
@@ -114,12 +115,16 @@ fun DateStrip(
             val isToday = date == today
             val mark = markFor(date)
 
-            val shape = RoundedCornerShape(18.dp)
+            val shape = RoundedCornerShape(20.dp)
             // 直接取色，不再为每个日期各建两条颜色动画；横向滑动时更轻
-            val background = if (isSelected) colors.ink else Color.Transparent
-            val borderColor = when {
-                !isSelected && isToday -> colors.accent.copy(alpha = 0.42f)
+            val background = when {
                 isSelected -> colors.ink
+                isToday -> colors.accentSoft
+                else -> Color.Transparent
+            }
+            val borderColor = when {
+                isSelected -> colors.ink
+                isToday -> colors.accent.copy(alpha = 0.45f)
                 else -> Color.Transparent
             }
 
@@ -138,17 +143,25 @@ fun DateStrip(
                     text = if (isToday) "今" else weekChar(date.dayOfWeek.value),
                     fontSize = 10.sp,
                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSelected) colors.onInk.copy(alpha = 0.72f) else colors.ink3
+                    color = when {
+                        isSelected -> colors.onInk.copy(alpha = 0.72f)
+                        isToday -> colors.accentInk
+                        else -> colors.ink3
+                    }
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = date.dayOfMonth.toString(),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (isSelected) colors.onInk else colors.ink
+                    color = when {
+                        isSelected -> colors.onInk
+                        isToday -> colors.accentInk
+                        else -> colors.ink
+                    }
                 )
                 Spacer(Modifier.height(5.dp))
-                Box(Modifier.height(4.dp)) {
+                Box(Modifier.size(4.dp)) {
                     if (mark.count > 0) {
                         Box(
                             Modifier
